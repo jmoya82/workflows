@@ -179,4 +179,4 @@ fi
 # add your code here!
 # ...
 
-echo "Project created: $SUBCOMMAND/$name"
+python3 "$ODEV_PATH/src/odev_messages.py" --success created_project "$SUBCOMMAND/$name"
