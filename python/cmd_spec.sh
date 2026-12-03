@@ -27,14 +27,6 @@ DELETE_PYTHON_FLAGS=(
 )
 DELETE_PYTHON_FLAGS_MANDATORY="name"
 
-PROGRAM_PYTHON_DESCRIPTION="Program device description"
-PROGRAM_PYTHON_FLAGS=(
-  "devices,d,Comma-separated list of device indices,-,-"
-  "name,n,Project name,-,-"
-  "hosts,,Target host or group from ${bold:-}$INVENTORY_PATH/hosts_$USER${normal:-} (default: local),-,local"
-)
-PROGRAM_PYTHON_FLAGS_MANDATORY="devices,name"
-
 RUN_PYTHON_DESCRIPTION="Run a Python project using its .venv and selected configuration"
 RUN_PYTHON_FLAGS=(
   "name,n,Project name,-,-"
