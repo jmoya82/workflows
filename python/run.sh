@@ -95,6 +95,36 @@ if [[ ! -x .venv/bin/python ]]; then
   python3 "$ODEV_PATH/src/odev_messages.py" --error missing_prerequisite -- "odev build python --name $name"
   exit 1
 fi
+# Resolve an index against existing files, independent of filename padding.
+config="$(python3 - "$ODEV_PATH" "$config" <<'PYCONFIG'
+from pathlib import Path
+import re
+import sys
+
+sys.path.insert(0, str(Path(sys.argv[1]) / "src"))
+from odev_messages import print_message
+
+index = sys.argv[2]
+if not re.fullmatch(r"[0-9]+", index) or int(index) < 1:
+    print_message("invalid_value", "--config", index, "positive integer", error=True)
+    sys.exit(1)
+
+matches = []
+for path in Path.cwd().glob("config_*.json"):
+    match = re.fullmatch(r"config_([0-9]+)\.json", path.name)
+    if path.is_file() and match and int(match[1]) == int(index):
+        matches.append(path.name)
+if not matches:
+    print_message("file_not_found", f"configuration index {index}", error=True)
+    sys.exit(1)
+if len(matches) != 1:
+    print_message("invalid_value", "--config", index,
+                  "one matching configuration file; found " + ", ".join(sorted(matches)), error=True)
+    sys.exit(1)
+print(matches[0])
+PYCONFIG
+)" || exit 1
+
 for file in matrix.py "$config"; do
   if [[ ! -f "$file" ]]; then
     python3 "$ODEV_PATH/src/odev_messages.py" --error file_not_found -- "$file"
