@@ -8,7 +8,7 @@ lower() {
   printf '%s' "${1,,}"
 }
 
-CREATE_PYTHON_DESCRIPTION="Create description"
+CREATE_PYTHON_DESCRIPTION="Create a Python project using a hello-world matrix example"
 CREATE_PYTHON_FLAGS=(
   "name,n,Project name,-,-"
   "push,p,Push to GitHub,0|1,1"

@@ -125,6 +125,9 @@ mkdir -p "$PROJECTS_PATH/$SUBCOMMAND/$name"
 # add GITHUB_PUSH
 [[ -f "$PROJECTS_PATH/$SUBCOMMAND/$name/GITHUB_PUSH" ]] || echo "$push" > "$PROJECTS_PATH/$SUBCOMMAND/$name/GITHUB_PUSH"
 
+# copy the Python application template before the initial commit
+cp -r "$ODEV_PATH/templates/python/." "$PROJECTS_PATH/$SUBCOMMAND/$name/" || exit 1
+
 # push to GitHub
 if [ "$push" = "1" ]; then
   # login
