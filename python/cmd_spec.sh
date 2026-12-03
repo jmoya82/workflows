@@ -34,10 +34,7 @@ RUN_PYTHON_FLAGS=(
 )
 RUN_PYTHON_FLAGS_MANDATORY="name,config"
 
-VALIDATE_PYTHON_DESCRIPTION="Validate description"
+VALIDATE_PYTHON_DESCRIPTION="Validate Python matrix multiplication in a .venv"
 VALIDATE_PYTHON_FLAGS=(
-  "devices,d,Comma-separated list of device indices,-,-"
-  "flag1,a,Flag 1 description,1-8,1"
-  "flag2,b,Flag 2 description,8|16,8"
 )
-VALIDATE_PYTHON_FLAGS_MANDATORY="devices,flag1,flag2"
+VALIDATE_PYTHON_FLAGS_MANDATORY=""

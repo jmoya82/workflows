@@ -33,12 +33,7 @@ WORKFLOWS_USER_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" workflows)" || exit
 # ...
 
 # set projects folder
-if [[ ! -d "$PROJECTS_PATH" ]]; then
-  mkdir -p "$PROJECTS_PATH"
-  cp "$ODEV_PATH/src/github_push.sh" "$PROJECTS_PATH"
-  cp "$ODEV_PATH/src/git_diff.sh" "$PROJECTS_PATH"
-  chmod +x "$PROJECTS_PATH/github_push.sh" "$PROJECTS_PATH/git_diff.sh"
-fi
+# Project setup is handled by odev create below.
 
 # set KEY
 KEY="$(printf '%s_%s' "$COMMAND" "$SUBCOMMAND" | tr '[:lower:]' '[:upper:]')"
@@ -76,45 +71,47 @@ if [[ -n "$parsed_flags" ]]; then
 fi
 
 # assign flags
-devices=${V[devices]}
-flag1=${V[flag1]}
-flag2=${V[flag2]}
+# ...
 
 # replace spaces with "_"
-flag1="${flag1// /_}"
-flag2="${flag2// /_}"
+# ...
 
 # check on flags
 # ...
-
-# check on devices
-if [[ ! "$devices" =~ ^[0-9]+(,\ ?[0-9]+)*$ ]]; then
-    python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_devices_format -- "$devices"
-    exit 1
-fi
-
-# convert devices to an array
-devices_array=$(echo "$devices" | tr -d ' ')
-IFS=',' read -ra devices_array <<< "$devices_array"
-
-# remove duplicates
-mapfile -t devices_array < <(printf "%s\n" "${devices_array[@]}" | awk '!seen[$0]++')
-
-# device loop
-for d in "${devices_array[@]}"; do
-  name_system="A"
-  name_cmdb="A"
-  if [[ "$name_system" != "$name_cmdb" ]]; then
-    python3 "$ODEV_PATH/src/odev_messages.py" --error invalid_device_index -- "$d"
-    exit 1
-  fi
-done
 
 # set command flags
 # ...
 
 # derived
-# ...
+name="validate_$(python3 -c 'import uuid; print(uuid.uuid4().hex)')" || exit 1
+project_path="$PROJECTS_PATH/$SUBCOMMAND/$name"
 
-# add your code here!
-echo "Hi from $COMMAND $SUBCOMMAND (with flag1=$flag1 and flag2=$flag2)!"
+# create
+echo "odev create python --name $name --push 0"
+odev create python --name "$name" --push 0 || exit 1
+
+# Remove only this temporary local project, including after a later failure.
+trap 'rm -rf -- "$project_path"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+sleep 1
+
+# create configuration
+cat > "$project_path/config_001.json" <<'EOFCONFIG' || exit 1
+{
+  "matrix_size": 3,
+  "precision": "float64",
+  "a_value": 1.0,
+  "b_value": 2.0
+}
+EOFCONFIG
+
+# build
+echo "odev build python --name $name"
+odev build python --name "$name" || exit 1
+sleep 1
+
+# run
+echo "odev run python --name $name --config 1"
+odev run python --name "$name" --config 1 || exit 1
+sleep 1
