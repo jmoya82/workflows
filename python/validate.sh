@@ -21,6 +21,7 @@ italic=$(tput sitm 2>/dev/null || true)
 normal=$(tput sgr0)
 
 # constants
+COLOR_PASSED=$($ODEV_PATH/src/constant_get.sh $ODEV_PATH COLOR_PASSED)
 CMDB_PATH="$(eval echo "$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths cmdb)")"
 PROJECTS_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" projects)" || exit 1
 WORKFLOWS_PATH="$ODEV_PATH/submodules/workflows"
@@ -115,3 +116,6 @@ sleep 1
 echo "odev run python --name $name --config 1"
 odev run python --name "$name" --config 1 || exit 1
 sleep 1
+
+# print
+echo -e "${COLOR_PASSED}✓${normal} odev validate python"
