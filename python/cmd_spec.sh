@@ -15,7 +15,7 @@ CREATE_PYTHON_FLAGS=(
 )
 CREATE_PYTHON_FLAGS_MANDATORY="name,push"
 
-BUILD_PYTHON_DESCRIPTION="Build description"
+BUILD_PYTHON_DESCRIPTION="Create a Python .venv from the project's requirements"
 BUILD_PYTHON_FLAGS=(
   "name,n,Project name,-,-"
 )

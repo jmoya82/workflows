@@ -88,5 +88,12 @@ if [[ ! -d "$PROJECTS_PATH/$SUBCOMMAND/$name" ]]; then
   exit 1
 fi
 
-# add your code here!
-echo "Hi from $COMMAND $SUBCOMMAND $name!"
+# prepare the project's Python environment
+cd "$PROJECTS_PATH/$SUBCOMMAND/$name" || exit 1
+if [[ ! -f requirements.txt ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error file_not_found "$PWD/requirements.txt"
+  exit 1
+fi
+
+python3 -m venv .venv || exit 1
+exec .venv/bin/python -m pip install -r requirements.txt
