@@ -35,11 +35,12 @@ PROGRAM_PYTHON_FLAGS=(
 )
 PROGRAM_PYTHON_FLAGS_MANDATORY="devices,name"
 
-RUN_PYTHON_DESCRIPTION="Run description"
+RUN_PYTHON_DESCRIPTION="Run a Python project using its .venv and selected configuration"
 RUN_PYTHON_FLAGS=(
   "name,n,Project name,-,-"
+  "config,c,Experiment configuration file,-,-"
 )
-RUN_PYTHON_FLAGS_MANDATORY="name"
+RUN_PYTHON_FLAGS_MANDATORY="name,config"
 
 VALIDATE_PYTHON_DESCRIPTION="Validate description"
 VALIDATE_PYTHON_FLAGS=(

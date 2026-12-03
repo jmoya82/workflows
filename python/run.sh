@@ -69,6 +69,7 @@ fi
 
 # assign flags
 name=${V[name]}
+config=${V[config]}
 
 # replace spaces with "_"
 name="${name// /_}"
@@ -88,5 +89,17 @@ if [[ ! -d "$PROJECTS_PATH/$SUBCOMMAND/$name" ]]; then
   exit 1
 fi
 
-# add your code here!
-echo "Hi from $COMMAND $SUBCOMMAND $name!"
+# run using the project's prepared Python environment
+cd "$PROJECTS_PATH/$SUBCOMMAND/$name" || exit 1
+if [[ ! -x .venv/bin/python ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error missing_prerequisite -- "odev build python --name $name"
+  exit 1
+fi
+for file in matrix.py "$config"; do
+  if [[ ! -f "$file" ]]; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error file_not_found -- "$file"
+    exit 1
+  fi
+done
+
+exec .venv/bin/python matrix.py --config "$config"
