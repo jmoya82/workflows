@@ -1,0 +1,135 @@
+#!/bin/bash
+
+# example: odev run python
+
+# get script location
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SUBCOMMAND="$(basename "${BASH_SOURCE[0]}" .sh)"
+
+# derive from SCRIPT_DIR
+CLI_NAME="odev"
+COMMAND="$(basename "$SCRIPT_DIR")"
+ODEV_PATH="${ODEV_PATH:-"$(dirname "$SCRIPT_DIR")"}"
+
+# get hostname
+url="${HOSTNAME}"
+hostname="${url%%.*}"
+
+# format
+bold=$(tput bold)
+italic=$(tput sitm 2>/dev/null || true)
+normal=$(tput sgr0)
+
+# constants
+CMDB_PATH="$(eval echo "$("$ODEV_PATH/src/read_yml.py" --db "$ODEV_PATH/vars.yml" paths cmdb)")"
+PROJECTS_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" projects)" || exit 1
+WORKFLOWS_PATH="$ODEV_PATH/submodules/workflows"
+WORKFLOWS_USER_PATH="$(python3 "$ODEV_PATH/src/odev_path.py" workflows)" || exit 1
+
+# check on users
+# ...
+
+# check on tools
+# ...
+
+# set KEY
+KEY="$(printf '%s_%s' "$COMMAND" "$SUBCOMMAND" | tr '[:lower:]' '[:upper:]')"
+
+# get cmd_spec.sh path
+target="$(readlink -f "${BASH_SOURCE[0]}")"
+CMD_SPEC_PATH="$(dirname "$target")"
+
+# read command description, command flags, and mandatory flags
+command_description="$("$ODEV_PATH/src/cmd_description_read.sh" "$ODEV_PATH" "$KEY" --db "$CMD_SPEC_PATH/cmd_spec.sh")"
+mapfile -t flags < <("$ODEV_PATH/src/cmd_flags_read.sh" "$ODEV_PATH" "$KEY" --db "$CMD_SPEC_PATH/cmd_spec.sh")
+mandatory_flags="$("$ODEV_PATH/src/cmd_mandatory_flags_read.sh" "$ODEV_PATH" "$KEY" --db "$CMD_SPEC_PATH/cmd_spec.sh")"
+
+# (maybe) print help
+print_range="0"
+print_default="0"
+print_both="0"
+"$ODEV_PATH/src/cmd_help_print.sh" --maybe \
+  "$CLI_NAME" "$COMMAND" "$SUBCOMMAND" "$command_description" \
+  "$print_range" "$print_default" "$print_both" \
+  "${flags[@]}" -- "$@" && exit 0 || true
+
+# parse flags
+parsed_flags="$("$ODEV_PATH/src/cmd_parse.sh" --params "${flags[@]}" -- "$@")" || exit 1
+
+# run interactive prompt
+parsed_flags="$("$ODEV_PATH/src/cmd_prompt.sh" --required "$mandatory_flags" --params "${flags[@]}" -- "$parsed_flags")" || exit 1
+
+# read flags
+if [[ -n "$parsed_flags" ]]; then
+  declare -A V
+  while IFS='=' read -r k v; do
+    V["$k"]="$v"
+  done <<< "$parsed_flags"
+fi
+
+# assign flags
+name=${V[name]}
+config=${V[config]}
+
+# replace spaces with "_"
+name="${name// /_}"
+
+# check on flags
+# ...
+
+# set command flags
+# ...
+
+# derived
+# ...
+
+# check if exists
+if [[ ! -d "$PROJECTS_PATH/$SUBCOMMAND/$name" ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error project_not_found -- "$name"
+  exit 1
+fi
+
+# run using the project's prepared Python environment
+cd "$PROJECTS_PATH/$SUBCOMMAND/$name" || exit 1
+if [[ ! -x .venv/bin/python ]]; then
+  python3 "$ODEV_PATH/src/odev_messages.py" --error missing_prerequisite -- "odev build python --name $name"
+  exit 1
+fi
+# Resolve an index against existing files, independent of filename padding.
+config="$(python3 - "$ODEV_PATH" "$config" <<'PYCONFIG'
+from pathlib import Path
+import re
+import sys
+
+sys.path.insert(0, str(Path(sys.argv[1]) / "src"))
+from odev_messages import print_message
+
+index = sys.argv[2]
+if not re.fullmatch(r"[0-9]+", index) or int(index) < 1:
+    print_message("invalid_value", "--config", index, "positive integer", error=True)
+    sys.exit(1)
+
+matches = []
+for path in Path.cwd().glob("config_*.json"):
+    match = re.fullmatch(r"config_([0-9]+)\.json", path.name)
+    if path.is_file() and match and int(match[1]) == int(index):
+        matches.append(path.name)
+if not matches:
+    print_message("file_not_found", f"configuration index {index}", error=True)
+    sys.exit(1)
+if len(matches) != 1:
+    print_message("invalid_value", "--config", index,
+                  "one matching configuration file; found " + ", ".join(sorted(matches)), error=True)
+    sys.exit(1)
+print(matches[0])
+PYCONFIG
+)" || exit 1
+
+for file in matrix.py "$config"; do
+  if [[ ! -f "$file" ]]; then
+    python3 "$ODEV_PATH/src/odev_messages.py" --error file_not_found -- "$file"
+    exit 1
+  fi
+done
+
+exec .venv/bin/python matrix.py --config "$config"
